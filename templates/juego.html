@@ -121,6 +121,9 @@
             #game-over-screen h1 { font-size: 1.3rem !important; }
         }
     </style>
+    {% if juego.lower() == 'tycoon' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tycoon.css') }}">
+    {% endif %}
 </head>
 <body>
 
@@ -177,7 +180,7 @@
 
     <!-- ── Pantalla de juego ───────────────── -->
     <div id="game-screen">
-        <div class="game-layout">
+        <div class="game-layout {% if juego.lower() == 'tycoon' %}tycoon-layout{% endif %}">
 
             <!-- Área principal -->
             <div class="game-main">
@@ -195,7 +198,11 @@
                 </div>
 
                 <div class="game-container">
-                    {% if juego.lower() == 'voxel' %}
+                    {% if juego.lower() == 'tycoon' %}
+                    <div class="canvas-placeholder tycoon-canvas" id="canvas-wrap">
+                        <div id="simon-game-container" class="simon-container" style="display:block;width:100%;"></div>
+                    </div>
+                    {% elif juego.lower() == 'voxel' %}
                     <div class="canvas-placeholder" id="canvas-wrap">
 
                         <!-- Botón fullscreen -->
@@ -302,7 +309,8 @@
             // Voxel Miner es una app externa (iframe), no carga scripts propios.
             if (window.JUEGO_ACTUAL === 'voxel') return;
 
-            document.getElementById('game-over-screen').style.display = 'none';
+            const gameOver = document.getElementById('game-over-screen');
+            if (gameOver) gameOver.style.display = 'none';
             const sc = document.getElementById('simon-game-container');
             if (sc) sc.style.display = 'block';
 
@@ -312,17 +320,24 @@
             });
 
             const v = Date.now();
-            const sp = document.createElement('script');
-            sp.id  = 'script-de-preguntas';
-            sp.src = `/static/js/preguntas.js?v=${v}`;
-            document.body.appendChild(sp);
-
-            sp.onload = function() {
+            const cargarJuego = function() {
                 const sj = document.createElement('script');
                 sj.id  = 'script-del-juego';
                 sj.src = `/static/js/${window.JUEGO_ACTUAL}.js?v=${v}`;
                 document.body.appendChild(sj);
             };
+
+            // Tycoon no usa preguntas ni depende de ese módulo opcional.
+            if (window.JUEGO_ACTUAL === 'tycoon') {
+                cargarJuego();
+                return;
+            }
+
+            const sp = document.createElement('script');
+            sp.id  = 'script-de-preguntas';
+            sp.src = `/static/js/preguntas.js?v=${v}`;
+            document.body.appendChild(sp);
+            sp.onload = cargarJuego;
         }
 
         function reiniciarJuego() {
